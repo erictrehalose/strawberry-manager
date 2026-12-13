@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>溫室草莓栽培管理系統</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 FontAwesome 圖示庫 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter & Noto Sans TC -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            200: '#bbf7d0',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 隱藏滾動條但保持可滾動 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        body {
+            background-color: #f4f7f5;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* 防止 iOS 輸入框自動放大 */
+        input, select, textarea {
+            font-size: 16px !important;
+        }
+    </style>
+</head>
+<body class="text-slate-800 pb-24 select-none">
+
+    <!-- 頂部導覽列 -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-emerald-100 shadow-sm px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+                <i class="fa-solid fa-seedling text-lg"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-base text-slate-800 leading-tight">溫室草莓智慧栽培</h1>
+                <p class="text-xs text-emerald-600 font-medium" id="header-subtitle">栽培地圖與現況監控</p>
+            </div>
+        </div>
+        <div class="text-right">
+            <span id="current-date-badge" class="text-xs font-medium bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full border border-emerald-200">
+                2026-12-14
+            </span>
+        </div>
+    </header>
+
+    <!-- 主內容區容器 -->
+    <main class="max-w-3xl mx-auto px-3.5 pt-4">
+
+        <!-- ==================== 分頁 1: 栽培地圖 ==================== -->
+        <section id="tab-map" class="tab-content space-y-4">
+            <!-- 頂部儀表板卡片 -->
+            <div class="grid grid-cols-5 gap-1.5 sm:gap-2.5">
+                <div class="bg-white rounded-2xl p-2.5 text-center shadow-sm border border-slate-100">
+                    <div class="text-[11px] text-slate-500 font-medium">總株數</div>
+                    <div id="stat-total" class="text-lg sm:text-xl font-bold text-slate-800 mt-0.5">144</div>
+                </div>
+                <div class="bg-white rounded-2xl p-2.5 text-center shadow-sm border border-pink-100">
+                    <div class="text-[11px] text-pink-600 font-medium">有花株</div>
+                    <div id="stat-flower" class="text-lg sm:text-xl font-bold text-pink-600 mt-0.5">0</div>
+                </div>
+                <div class="bg-white rounded-2xl p-2.5 text-center shadow-sm border border-amber-100">
+                    <div class="text-[11px] text-amber-600 font-medium">蟲咬警</div>
+                    <div id="stat-pest" class="text-lg sm:text-xl font-bold text-amber-600 mt-0.5">0</div>
+                </div>
+                <div class="bg-white rounded-2xl p-2.5 text-center shadow-sm border border-purple-100">
+                    <div class="text-[11px] text-purple-600 font-medium">病害警</div>
+                    <div id="stat-disease" class="text-lg sm:text-xl font-bold text-purple-600 mt-0.5">0</div>
+                </div>
+                <div class="bg-white rounded-2xl p-2.5 text-center shadow-sm border border-rose-100">
+                    <div class="text-[11px] text-rose-600 font-medium">死亡缺</div>
+                    <div id="stat-dead" class="text-lg sm:text-xl font-bold text-rose-600 mt-0.5">0</div>
+                </div>
+            </div>
+
+            <!-- 區域切換與組別篩選控制列 -->
+            <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 flex flex-col sm:flex-row gap-2.5 justify-between items-stretch sm:items-center">
+                <!-- 區域切換按鈕 -->
+                <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl">
+                    <button id="btn-zone-prod" onclick="switchZone('prod')" class="py-2 px-3 rounded-lg text-sm font-bold transition-all bg-emerald-600 text-white shadow-sm">
+                        生產區 (144株)
+                    </button>
+                    <button id="btn-zone-nursery" onclick="switchZone('nursery')" class="py-2 px-3 rounded-lg text-sm font-bold transition-all text-slate-600 hover:text-slate-800">
+                        育苗區 (母株 A~J)
+                    </button>
+                </div>
+
+                <!-- 組別篩選下拉選單 -->
+                <div class="flex items-center gap-2">
+                    <label for="group-filter" class="text-xs font-semibold text-slate-500 whitespace-nowrap">
+                        <i class="fa-solid fa-filter text-emerald-600 mr-1"></i>篩選組別：
+                    </label>
+                    <select id="group-filter" onchange="renderPlantGrid()" class="w-full sm:w-40 bg-slate-50 border border-slate-200 text-slate-700 text-sm rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500">
+                        <option value="ALL">全部顯示</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 狀態圖例提示 -->
+            <div class="flex flex-wrap items-center gap-3 px-1 text-xs text-slate-500">
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>健康正常</span>
+                <span class="flex items-center gap-1"><i class="fa-solid fa-fan text-pink-500"></i>有花</span>
+                <span class="flex items-center gap-1"><i class="fa-solid fa-bug text-amber-500"></i>蟲咬</span>
+                <span class="flex items-center gap-1"><i class="fa-solid fa-virus text-purple-600"></i>病害</span>
+                <span class="flex items-center gap-1"><i class="fa-solid fa-skull text-rose-600"></i>死亡</span>
+            </div>
+
+            <!-- 植株卡片網格 -->
+            <div id="plant-grid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5 pb-4">
+                <!-- 由 JavaScript 動態生成植株卡片 -->
+            </div>
+        </section>
+
+        <!-- ==================== 分頁 2: 配方計算 ==================== -->
+        <section id="tab-formula" class="tab-content hidden space-y-4">
+            <!-- 上半部：資材清單 -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-flask text-emerald-600"></i> 常用資材庫 (點擊加入配方)
+                    </h2>
+                    <span class="text-xs text-slate-400">含官方建議倍數</span>
+                </div>
+                <div id="material-list" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <!-- 動態生成資材按鈕 -->
+                </div>
+            </div>
+
+            <!-- 中半部：現場配藥計算機 -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-200 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <h2 class="font-bold text-emerald-800 flex items-center gap-2">
+                        <i class="fa-solid fa-calculator text-emerald-600"></i> 現場配藥計算清單
+                    </h2>
+                    <button onclick="clearMixList()" class="text-xs text-rose-500 hover:text-rose-700 font-medium px-2 py-1 rounded-lg bg-rose-50">
+                        清空清單
+                    </button>
+                </div>
+
+                <!-- 總水量設定 -->
+                <div class="bg-emerald-50/70 rounded-xl p-3 flex items-center justify-between border border-emerald-100">
+                    <label for="mix-water-volume" class="font-bold text-sm text-emerald-900 flex items-center gap-2">
+                        <i class="fa-solid fa-droplet text-blue-500"></i> 總水量 (公升 L)
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="mix-water-volume" value="20" min="0.1" step="0.5" oninput="recalculateMix()"
+                            class="w-24 text-right font-bold text-lg text-emerald-700 bg-white border border-emerald-300 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <span class="text-sm font-bold text-slate-600">L</span>
+                    </div>
+                </div>
+
+                <!-- 已選資材列表 -->
+                <div id="mix-items-container" class="space-y-2.5">
+                    <div class="text-center py-6 text-sm text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                        請從上方點擊資材加入配藥清單
+                    </div>
+                </div>
+
+                <!-- 配藥備註與儲存 -->
+                <div class="pt-2 space-y-3 border-t border-slate-100">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">施用備註 / 區域說明</label>
+                        <input type="text" id="mix-note" placeholder="例：全區葉面噴灑、傍晚施用..."
+                            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <button onclick="saveMixRecord()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold py-3 rounded-xl shadow-sm transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-floppy-disk"></i> 儲存至施肥紀錄表
+                    </button>
+                </div>
+            </div>
+
+            <!-- 下半部：歷史施肥紀錄表 -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+                <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left text-emerald-600"></i> 歷史施肥與配藥紀錄
+                </h3>
+                <div id="mix-history-list" class="space-y-2.5">
+                    <!-- 動態生成紀錄 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 分頁 3: 溫濕度 ==================== -->
+        <section id="tab-climate" class="tab-content hidden space-y-4">
+            <!-- 乾濕球換算器卡片 -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                    <h2 class="font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-temperature-half text-emerald-600"></i> 溫室乾濕球換算器
+                    </h2>
+                    <span class="text-xs bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-md font-medium">即時計算 %RH</span>
+                </div>
+
+                <!-- 日期與時間 -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">測量日期</label>
+                        <input type="date" id="clim-date" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">測量時間</label>
+                        <input type="time" id="clim-time" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+
+                <!-- 溫室高低溫與外部氣象站對照 -->
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-rose-600 mb-1">溫室最高 (°C)</label>
+                        <input type="number" id="clim-max" step="0.1" placeholder="28.5" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-blue-600 mb-1">溫室最低 (°C)</label>
+                        <input type="number" id="clim-min" step="0.1" placeholder="14.2" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">外部氣溫 (°C)</label>
+                        <input type="number" id="clim-ext" step="0.1" placeholder="22.0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+
+                <!-- 乾球與濕球溫度輸入 -->
+                <div class="grid grid-cols-2 gap-3 bg-emerald-50/60 p-3 rounded-xl border border-emerald-100">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">乾球溫度 (°C)</label>
+                        <input type="number" id="clim-dry" step="0.1" value="23.5" oninput="calculatePsychrometric()" class="w-full bg-white border border-emerald-200 rounded-xl px-3 py-2 text-base font-bold text-slate-800 focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">濕球溫度 (°C)</label>
+                        <input type="number" id="clim-wet" step="0.1" value="19.5" oninput="calculatePsychrometric()" class="w-full bg-white border border-emerald-200 rounded-xl px-3 py-2 text-base font-bold text-slate-800 focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+
+                <!-- 自動換算結果與適宜度警示 -->
+                <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-4">
+                        <div>
+                            <div class="text-[11px] text-slate-500">乾濕球溫差</div>
+                            <div class="text-base font-bold text-slate-800"><span id="clim-diff">4.0</span> °C</div>
+                        </div>
+                        <div class="h-8 w-px bg-slate-200"></div>
+                        <div>
+                            <div class="text-[11px] text-slate-500">估算相對濕度</div>
+                            <div class="text-xl font-extrabold text-emerald-600"><span id="clim-rh">69</span> %RH</div>
+                        </div>
+                    </div>
+                    <span id="clim-status-badge" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 text-right">
+                        濕度適中<br><span class="font-normal text-[11px]">適合草莓生長</span>
+                    </span>
+                </div>
+
+                <!-- 中央氣象署 (CWA) 外部測站即時抓取列 -->
+                <div class="bg-blue-50/70 rounded-xl p-3 border border-blue-100 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-blue-900 flex items-center gap-1.5">
+                            <i class="fa-solid fa-satellite-dish text-blue-600"></i> 中央氣象署測站即時同步
+                        </span>
+                        <span id="cwa-station-label" class="text-[11px] font-bold bg-white text-blue-700 px-2 py-0.5 rounded border border-blue-200">測站: C2R970</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <div id="cwa-weather-info" class="text-xs text-slate-600">
+                            尚未抓取（請先至「日誌匯出」設定 CWA API Key）
+                        </div>
+                        <button type="button" onclick="fetchCWAWeather()" id="btn-fetch-cwa" class="shrink-0 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold px-3 py-2 rounded-xl shadow-xs flex items-center gap-1.5 transition-all">
+                            <i class="fa-solid fa-cloud-arrow-down"></i> 抓取氣溫雨量
+                        </button>
+                    </div>
+                </div>
+
+                <button onclick="saveClimateRecord()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold py-3 rounded-xl shadow-sm transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-plus-circle"></i> 儲存溫濕度紀錄
+                </button>
+            </div>
+
+            <!-- 歷史溫濕度紀錄對照表 -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+                <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-table-list text-emerald-600"></i> 歷史溫濕度對照表
+                </h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-slate-500 bg-slate-50">
+                                <th class="py-2.5 px-2 rounded-tl-lg">日期時間</th>
+                                <th class="py-2.5 px-2">溫室高/低</th>
+                                <th class="py-2.5 px-2">乾/濕球 (RH)</th>
+                                <th class="py-2.5 px-2">外部氣溫/雨量</th>
+                                <th class="py-2.5 px-2 rounded-tr-lg text-center">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="climate-table-body" class="divide-y divide-slate-100">
+                            <!-- 動態生成紀錄 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 分頁 4: 日誌匯出 ==================== -->
+        <section id="tab-export" class="tab-content hidden space-y-4">
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 space-y-4">
+                <div class="flex items-center gap-3 border-b border-slate-100 pb-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-file-csv"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-slate-800">資料備份與 CSV 日誌匯出</h2>
+                        <p class="text-xs text-slate-500">檔案皆內建 UTF-8 BOM 編碼，可直接用 Excel 開啟不亂碼</p>
+                    </div>
+                </div>
+
+                <!-- 匯出選項卡片列表 -->
+                <div class="space-y-3">
+                    <!-- 1. 植株現況 -->
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-sm text-slate-800">1. 全區植株現況調查表</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">包含生產區 144 株與育苗區 A~J 之開花、病蟲害與生長數據</p>
+                        </div>
+                        <button onclick="exportPlantsCSV()" class="shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-sm flex items-center gap-1.5">
+                            <i class="fa-solid fa-download"></i> 匯出 CSV
+                        </button>
+                    </div>
+
+                    <!-- 2. 施肥配藥紀錄 -->
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-sm text-slate-800">2. 施肥與防治配藥紀錄</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">包含配藥日期、總水量、資材明細、稀釋倍數與實際克數/毫升</p>
+                        </div>
+                        <button onclick="exportFormulaCSV()" class="shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-sm flex items-center gap-1.5">
+                            <i class="fa-solid fa-download"></i> 匯出 CSV
+                        </button>
+                    </div>
+
+                    <!-- 3. 溫濕度紀錄 -->
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-sm text-slate-800">3. 溫室微氣候溫濕度日誌</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">包含測量時間、溫室最高低溫、乾濕球溫度、相對濕度與外部氣溫</p>
+                        </div>
+                        <button onclick="exportClimateCSV()" class="shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-sm flex items-center gap-1.5">
+                            <i class="fa-solid fa-download"></i> 匯出 CSV
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 跨裝置雲端同步 (Google Sheets GAS) 與氣象 API 設定 -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-emerald-200 space-y-4">
+                <div class="flex items-center gap-3 border-b border-slate-100 pb-3">
+                    <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-cloud"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-slate-800">雲端試算表同步與氣象站設定</h2>
+                        <p class="text-xs text-slate-500">設定完成後可跨手機同步資料並自動抓取氣象局數據</p>
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Google Apps Script (GAS) 網頁應用程式網址</label>
+                        <input type="url" id="setting-gas-url" placeholder="https://script.google.com/macros/s/.../exec"
+                            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">中央氣象署 (CWA) API 授權碼</label>
+                            <input type="text" id="setting-cwa-key" placeholder="CWA-XXXXXXXX-XXXX-XXXX..."
+                                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">氣象站代碼</label>
+                            <input type="text" id="setting-cwa-station" value="C2R970" placeholder="C2R970"
+                                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+
+                    <button onclick="saveCloudSettings()" class="w-full bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold py-2.5 rounded-xl transition-all">
+                        儲存 API 與雲端連線設定
+                    </button>
+                </div>
+
+                <!-- 雲端雙向同步按鈕 -->
+                <div class="pt-3 border-t border-slate-100 grid grid-cols-2 gap-2.5">
+                    <button onclick="syncToGoogleSheets()" id="btn-cloud-push" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-3 px-3 rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-all">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> 上傳同步至雲端
+                    </button>
+                    <button onclick="syncFromGoogleSheets()" id="btn-cloud-pull" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-3 px-3 rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-all">
+                        <i class="fa-solid fa-cloud-arrow-down"></i> 從雲端下載還原
+                    </button>
+                </div>
+            </div>
+
+            <!-- 系統資料管理 (重置選項) -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-rose-100">
+                <h3 class="font-bold text-sm text-rose-700 mb-1 flex items-center gap-1.5">
+                    <i class="fa-solid fa-triangle-exclamation"></i> 系統資料管理
+                </h3>
+                <p class="text-xs text-slate-500 mb-3">所有資料皆自動儲存於您的瀏覽器本機空間（localStorage）。若需重新開始新產季，可清除並重置所有資料。</p>
+                <button onclick="confirmResetSystem()" class="w-full py-2.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold transition-colors">
+                    重置所有系統資料為預設值
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== 底部固定導覽列 ==================== -->
+    <nav class="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.04)] px-2 py-1.5">
+        <div class="max-w-3xl mx-auto grid grid-cols-4 gap-1">
+            <button onclick="switchTab('map')" id="nav-map" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-emerald-600 bg-emerald-50 font-bold transition-all">
+                <i class="fa-solid fa-map-location-dot text-lg mb-0.5"></i>
+                <span class="text-[11px]">栽培地圖</span>
+            </button>
+            <button onclick="switchTab('formula')" id="nav-formula" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:bg-slate-50 font-medium transition-all">
+                <i class="fa-solid fa-flask-vial text-lg mb-0.5"></i>
+                <span class="text-[11px]">配方計算</span>
+            </button>
+            <button onclick="switchTab('climate')" id="nav-climate" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:bg-slate-50 font-medium transition-all">
+                <i class="fa-solid fa-cloud-sun-rain text-lg mb-0.5"></i>
+                <span class="text-[11px]">溫濕度</span>
+            </button>
+            <button onclick="switchTab('export')" id="nav-export" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:bg-slate-50 font-medium transition-all">
+                <i class="fa-solid fa-file-export text-lg mb-0.5"></i>
+                <span class="text-[11px]">日誌匯出</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ==================== 植株詳情與編輯彈出視窗 (Modal) ==================== -->
+    <div id="plant-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden animate-slide-up">
+            
+            <!-- Modal 頂部標題列 -->
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-emerald-50/50">
+                <div class="flex items-center gap-2.5">
+                    <span id="modal-plant-badge" class="bg-emerald-600 text-white font-bold text-sm px-2.5 py-1 rounded-lg">P-001</span>
+                    <div>
+                        <h3 id="modal-plant-title" class="font-bold text-slate-800 text-base">生產區 第 1 株</h3>
+                        <p id="modal-plant-group" class="text-xs text-slate-500">第 1 組 (A區)</p>
+                    </div>
+                </div>
+                <button onclick="closePlantModal()" class="w-8 h-8 rounded-full bg-slate-200/70 text-slate-600 flex items-center justify-center hover:bg-slate-300">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Modal 內部分頁切換標籤 -->
+            <div class="grid grid-cols-2 border-b border-slate-200 bg-slate-50 px-4 pt-2 gap-2">
+                <button id="modal-tab-btn-survey" onclick="switchModalTab('survey')" class="py-2.5 text-sm font-bold border-b-2 border-emerald-600 text-emerald-700 transition-all">
+                    <i class="fa-solid fa-clipboard-check mr-1"></i>現況調查
+                </button>
+                <button id="modal-tab-btn-photo" onclick="switchModalTab('photo')" class="py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition-all">
+                    <i class="fa-solid fa-camera mr-1"></i>每日照片變化
+                </button>
+            </div>
+
+            <!-- Modal 可滾動內容區 -->
+            <div class="p-5 overflow-y-auto space-y-4 flex-1">
+                
+                <!-- Sub-Tab 1: 現況調查 -->
+                <div id="modal-content-survey" class="space-y-4">
+                    <!-- 狀態開關按鈕群 -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-2">植株狀態標記 (點擊切換)</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <button type="button" id="toggle-flower" onclick="togglePlantFlag('hasFlower')" class="py-2.5 px-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all">
+                                <i class="fa-solid fa-fan"></i> <span>有花</span>
+                            </button>
+                            <button type="button" id="toggle-pest" onclick="togglePlantFlag('hasPest')" class="py-2.5 px-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all">
+                                <i class="fa-solid fa-bug"></i> <span>蟲咬</span>
+                            </button>
+                            <button type="button" id="toggle-disease" onclick="togglePlantFlag('hasDisease')" class="py-2.5 px-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all">
+                                <i class="fa-solid fa-virus"></i> <span>病害</span>
+                            </button>
+                            <button type="button" id="toggle-dead" onclick="togglePlantFlag('isDead')" class="py-2.5 px-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all">
+                                <i class="fa-solid fa-skull"></i> <span>死亡缺株</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 生長數值輸入 -->
+                    <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-100">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">株高 (cm)</label>
+                            <input type="number" id="input-height" step="0.5" min="0" placeholder="0" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">展開葉片數 (片)</label>
+                            <input type="number" id="input-leaves" min="0" placeholder="0" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">目前開花數 (朵)</label>
+                            <input type="number" id="input-flowers" min="0" placeholder="0" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-pink-600">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">目前結果數 (顆)</label>
+                            <input type="number" id="input-fruits" min="0" placeholder="0" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-rose-600">
+                        </div>
+                    </div>
+
+                    <!-- 常見病蟲害勾選 -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-2">常見病蟲害紀錄 (可複選)</label>
+                        <div id="pest-disease-checkboxes" class="grid grid-cols-3 gap-2">
+                            <!-- 動態生成 6 種病蟲害勾選標籤 -->
+                        </div>
+                    </div>
+
+                    <!-- 觀察備註 -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">觀察備註</label>
+                        <textarea id="input-note" rows="2" placeholder="輸入葉色、走莖發生或施藥後觀察..." class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:outline-none focus:border-emerald-500"></textarea>
+                    </div>
+                </div>
+
+                <!-- Sub-Tab 2: 每日照片變化 -->
+                <div id="modal-content-photo" class="hidden space-y-4">
+                    <div class="bg-emerald-50/70 p-3.5 rounded-2xl border border-emerald-100 space-y-3">
+                        <h4 class="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
+                            <i class="fa-solid fa-cloud-arrow-up"></i> 新增今日生長影像紀錄
+                        </h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">拍攝日期</label>
+                                <input type="date" id="photo-date" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">選擇照片 (自動壓縮)</label>
+                                <input type="file" id="photo-file" accept="image/*" onchange="handlePhotoUpload(event)" class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700">
+                            </div>
+                        </div>
+
+                        <!-- 圖片預覽區 -->
+                        <div id="photo-preview-wrapper" class="hidden relative rounded-xl overflow-hidden border border-slate-200 bg-white">
+                            <img id="photo-preview-img" src="" alt="預覽圖" class="w-full h-44 object-cover">
+                            <button type="button" onclick="clearPhotoPreview()" class="absolute top-2 right-2 bg-slate-900/70 text-white w-7 h-7 rounded-full text-xs flex items-center justify-center">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">影像說明</label>
+                            <input type="text" id="photo-caption" placeholder="例：第一花序盛開、新葉展開良好..." class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm">
+                        </div>
+
+                        <button type="button" onclick="addPlantPhotoRecord()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-sm transition-all">
+                            加入照片紀錄
+                        </button>
+                    </div>
+
+                    <!-- 歷史照片時間軸 -->
+                    <div>
+                        <h4 class="text-xs font-bold text-slate-600 mb-2">歷史影像紀錄</h4>
+                        <div id="plant-photo-timeline" class="space-y-3">
+                            <!-- 動態生成照片卡片 -->
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Modal 底部儲存按鈕 -->
+            <div id="modal-footer-survey" class="p-4 border-t border-slate-100 bg-white">
+                <button onclick="savePlantChanges()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-check"></i> 儲存變更
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 自訂確認視窗 (取代 confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+            <h3 id="confirm-title" class="font-bold text-base text-slate-800">確認操作</h3>
+            <p id="confirm-message" class="text-sm text-slate-600">確定要執行此動作嗎？</p>
+            <div class="grid grid-cols-2 gap-2.5 pt-2">
+                <button onclick="closeConfirmModal()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">取消</button>
+                <button id="confirm-ok-btn" class="py-2.5 rounded-xl bg-rose-600 text-white font-bold text-sm">確定執行</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 浮動 Toast 提示訊息 (取代 alert) -->
+    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-2">
+        <div id="toast-message" class="bg-slate-800/95 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2">
+            <i class="fa-solid fa-circle-check text-emerald-400"></i>
+            <span id="toast-text">已儲存變更</span>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 1. 系統預設資料與狀態定義 ====================
+        const STORAGE_KEYS = {
+            PLANTS: 'strawberry_app_plants_v1',
+            MIX_HISTORY: 'strawberry_app_mix_history_v1',
+            CLIMATE: 'strawberry_app_climate_v1',
+            SETTINGS: 'strawberry_app_settings_v1'
+        };
+
+        // 常見病蟲害清單
+        const PEST_DISEASE_OPTIONS = [
+            '粉蝨', '薊馬', '二點葉蟎', '灰黴病', '白粉病', '炭疽病'
+        ];
+
+        // 預設常見資材庫
+        const DEFAULT_MATERIALS = [
+            { id: 'm1', name: '台肥43號即溶複合肥', ratio: 1000, unit: 'g', type: '肥料' },
+            { id: 'm2', name: '鈣硼微量元素液肥', ratio: 1500, unit: 'ml', type: '肥料' },
+            { id: 'm3', name: '海藻精開根素', ratio: 2000, unit: 'ml', type: '開根' },
+            { id: 'm4', name: '苦楝油 (病蟲防治)', ratio: 500, unit: 'ml', type: '防治' },
+            { id: 'm5', name: '窄域油 (葉蟎/粉蝨)', ratio: 800, unit: 'ml', type: '防治' },
+            { id: 'm6', name: '亞磷酸 + 氫氧化鉀', ratio: 1000, unit: 'g', type: '防病' },
+            { id: 'm7', name: '枯草桿菌生物製劑', ratio: 1000, unit: 'g', type: '防病' },
+            { id: 'm8', name: '高磷鉀開花肥 (10-30-20)', ratio: 1000, unit: 'g', type: '肥料' }
+        ];
+
+        // 全域狀態變數
+        let plantsData = [];
+        let mixHistory = [];
+        let climateHistory = [];
+        let appSettings = {
+            gasUrl: '',
+            cwaKey: '',
+            cwaStation: 'C2R970' // 預設屏科大自動氣象站
+        };
+        let latestRainfall = null; // 暫存抓取到的外部雨量
+        let currentZone = 'prod'; // 'prod' | 'nursery'
+        let currentEditingPlantId = null;
+        let tempPlantState = null; // 編輯視窗內的暫存狀態
+        let currentMixItems = []; // 目前配藥清單
+        let tempUploadedBase64 = ''; // 暫存上傳的壓縮圖片
+
+        // ==================== 2. 初始化與 LocalStorage 讀寫 ====================
+        function initApp() {
+            const todayStr = new Date().toISOString().split('T')[0];
+            const nowTimeStr = new Date().toTimeString().slice(0, 5);
+            document.getElementById('current-date-badge').textContent = todayStr;
+            document.getElementById('clim-date').value = todayStr;
+            document.getElementById('clim-time').value = nowTimeStr;
+            document.getElementById('photo-date').value = todayStr;
+
+            // 載入雲端與氣象 API 設定
+            const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+            if (savedSettings) {
+                appSettings = { ...appSettings, ...JSON.parse(savedSettings) };
+            }
+            document.getElementById('setting-gas-url').value = appSettings.gasUrl || '';
+            document.getElementById('setting-cwa-key').value = appSettings.cwaKey || '';
+            document.getElementById('setting-cwa-station').value = appSettings.cwaStation || 'C2R970';
+            document.getElementById('cwa-station-label').textContent = `測站: ${appSettings.cwaStation || 'C2R970'}`;
+
+            // 載入或初始化植株資料
+            const savedPlants = localStorage.getItem(STORAGE_KEYS.PLANTS);
+            if (savedPlants) {
+                plantsData = JSON.parse(savedPlants);
+            } else {
+                plantsData = generateDefaultPlants();
+                saveToStorage(STORAGE_KEYS.PLANTS, plantsData);
+            }
+
+            // 載入或初始化配藥歷史
+            const savedMix = localStorage.getItem(STORAGE_KEYS.MIX_HISTORY);
+            if (savedMix) {
+                mixHistory = JSON.parse(savedMix);
+            } else {
+                mixHistory = [];
+                saveToStorage(STORAGE_KEYS.MIX_HISTORY, mixHistory);
+            }
+
+            // 載入或初始化溫濕度歷史
+            const savedClimate = localStorage.getItem(STORAGE_KEYS.CLIMATE);
+            if (savedClimate) {
+                climateHistory = JSON.parse(savedClimate);
+            } else {
+                climateHistory = [{
+                    id: Date.now(),
+                    date: todayStr,
+                    time: '09:00',
+                    maxTemp: 27.5,
+                    minTemp: 15.0,
+                    dryTemp: 23.5,
+                    wetTemp: 19.5,
+                    rh: 69,
+                    extTemp: 21.8,
+                    rainfall: 0
+                }];
+                saveToStorage(STORAGE_KEYS.CLIMATE, climateHistory);
+            }
+
+            // 初始化各分頁 UI
+            populateGroupFilter();
+            updateDashboardStats();
+            renderPlantGrid();
+            renderMaterialLibrary();
+            renderMixHistory();
+            calculatePsychrometric();
+            renderClimateTable();
+        }
+
+        function saveToStorage(key, data) {
+            try {
+                localStorage.setItem(key, JSON.stringify(data));
+            } catch (e) {
+                console.error('儲存至 localStorage 失敗:', e);
+                showToast('儲存空間已滿，建議刪除部分舊照片', true);
+            }
+        }
+
+        function generateDefaultPlants() {
+            const list = [];
+            // 1. 生產區 144 株 (分為第 1~6 組，每組 24 株)
+            for (let i = 1; i <= 144; i++) {
+                const groupNum = Math.ceil(i / 24);
+                const code = `P-${String(i).padStart(3, '0')}`;
+                list.push({
+                    id: code,
+                    code: code,
+                    zone: 'prod',
+                    group: `第 ${groupNum} 組`,
+                    hasFlower: false,
+                    hasPest: false,
+                    hasDisease: false,
+                    isDead: false,
+                    height: 15,
+                    leaves: 6,
+                    flowers: 0,
+                    fruits: 0,
+                    pestsDiseases: [],
+                    note: '',
+                    photos: []
+                });
+            }
+            // 2. 育苗區 母株 A~J (共 10 株)
+            const motherLabels = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
+            motherLabels.forEach((letter, idx) => {
+                const groupLabel = idx < 5 ? '母株前區 (A~E)' : '母株後區 (F~J)';
+                const code = `M-${letter}`;
+                list.push({
+                    id: code,
+                    code: code,
+                    zone: 'nursery',
+                    group: groupLabel,
+                    hasFlower: false,
+                    hasPest: false,
+                    hasDisease: false,
+                    isDead: false,
+                    height: 18,
+                    leaves: 8,
+                    flowers: 0,
+                    fruits: 0,
+                    pestsDiseases: [],
+                    note: '',
+                    photos: []
+                });
+            });
+            return list;
+        }
+
+        // ==================== 3. 導覽分頁切換 ====================
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-emerald-600', 'bg-emerald-50', 'font-bold');
+                btn.classList.add('text-slate-500', 'font-medium');
+            });
+            const activeBtn = document.getElementById(`nav-${tabName}`);
+            activeBtn.classList.remove('text-slate-500', 'font-medium');
+            activeBtn.classList.add('text-emerald-600', 'bg-emerald-50', 'font-bold');
+
+            const subtitles = {
+                map: '栽培地圖與現況監控',
+                formula: '肥料與防治配方計算',
+                climate: '微氣候乾濕球監測',
+                export: '日誌匯出與雲端同步'
+            };
+            document.getElementById('header-subtitle').textContent = subtitles[tabName] || '';
+        }
+
+        // ==================== 4. 分頁 1：栽培地圖與儀表板 ====================
+        function switchZone(zone) {
+            currentZone = zone;
+            const btnProd = document.getElementById('btn-zone-prod');
+            const btnNursery = document.getElementById('btn-zone-nursery');
+
+            if (zone === 'prod') {
+                btnProd.className = 'py-2 px-3 rounded-lg text-sm font-bold transition-all bg-emerald-600 text-white shadow-sm';
+                btnNursery.className = 'py-2 px-3 rounded-lg text-sm font-bold transition-all text-slate-600 hover:text-slate-800';
+            } else {
+                btnNursery.className = 'py-2 px-3 rounded-lg text-sm font-bold transition-all bg-emerald-600 text-white shadow-sm';
+                btnProd.className = 'py-2 px-3 rounded-lg text-sm font-bold transition-all text-slate-600 hover:text-slate-800';
+            }
+
+            populateGroupFilter();
+            updateDashboardStats();
+            renderPlantGrid();
+        }
+
+        function populateGroupFilter() {
+            const select = document.getElementById('group-filter');
+            const zonePlants = plantsData.filter(p => p.zone === currentZone);
+            const groups = [...new Set(zonePlants.map(p => p.group))];
+
+            select.innerHTML = `<option value="ALL">全部顯示 (${zonePlants.length}株)</option>` +
+                groups.map(g => `<option value="${g}">${g}</option>`).join('');
+        }
+
+        function updateDashboardStats() {
+            const zonePlants = plantsData.filter(p => p.zone === currentZone);
+            document.getElementById('stat-total').textContent = zonePlants.length;
+            document.getElementById('stat-flower').textContent = zonePlants.filter(p => p.hasFlower && !p.isDead).length;
+            document.getElementById('stat-pest').textContent = zonePlants.filter(p => p.hasPest && !p.isDead).length;
+            document.getElementById('stat-disease').textContent = zonePlants.filter(p => p.hasDisease && !p.isDead).length;
+            document.getElementById('stat-dead').textContent = zonePlants.filter(p => p.isDead).length;
+        }
+
+        function renderPlantGrid() {
+            const grid = document.getElementById('plant-grid');
+            const filterVal = document.getElementById('group-filter').value;
+            let filtered = plantsData.filter(p => p.zone === currentZone);
+
+            if (filterVal !== 'ALL') {
+                filtered = filtered.filter(p => p.group === filterVal);
+            }
+
+            grid.innerHTML = filtered.map(plant => {
+                let borderClass = 'border-slate-200 bg-white';
+                let statusDot = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span>';
+
+                if (plant.isDead) {
+                    borderClass = 'border-rose-300 bg-rose-50/70 opacity-75';
+                    statusDot = '<i class="fa-solid fa-skull text-rose-600 text-xs"></i>';
+                } else if (plant.hasDisease) {
+                    borderClass = 'border-purple-300 bg-purple-50/50';
+                    statusDot = '<i class="fa-solid fa-virus text-purple-600 text-xs"></i>';
+                } else if (plant.hasPest) {
+                    borderClass = 'border-amber-300 bg-amber-50/50';
+                    statusDot = '<i class="fa-solid fa-bug text-amber-500 text-xs"></i>';
+                }
+
+                const flowerIcon = (!plant.isDead && plant.hasFlower)
+                    ? '<i class="fa-solid fa-fan text-pink-500 text-xs"></i>'
+                    : '';
+
+                return `
+                    <div onclick="openPlantModal('${plant.id}')"
+                        class="rounded-2xl p-2.5 border ${borderClass} shadow-2xs hover:shadow-md active:scale-95 transition-all cursor-pointer flex flex-col justify-between min-h-[76px]">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-xs text-slate-800">${plant.code}</span>
+                            <div class="flex items-center gap-1">
+                                ${flowerIcon}
+                                ${statusDot}
+                            </div>
+                        </div>
+                        <div class="mt-2 flex items-center justify-between">
+                            <span class="text-[10px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded truncate max-w-[75%]">${plant.group}</span>
+                            ${plant.photos && plant.photos.length > 0 ? '<i class="fa-solid fa-image text-[10px] text-emerald-600"></i>' : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== 5. 植株詳情編輯 Modal ====================
+        function openPlantModal(plantId) {
+            const plant = plantsData.find(p => p.id === plantId);
+            if (!plant) return;
+
+            currentEditingPlantId = plantId;
+            tempPlantState = JSON.parse(JSON.stringify(plant));
+
+            document.getElementById('modal-plant-badge').textContent = plant.code;
+            document.getElementById('modal-plant-title').textContent =
+                plant.zone === 'prod' ? `生產區植株 (${plant.code})` : `育苗區母株 (${plant.code})`;
+            document.getElementById('modal-plant-group').textContent = plant.group;
+
+            // 填入現況調查數值
+            document.getElementById('input-height').value = tempPlantState.height || 0;
+            document.getElementById('input-leaves').value = tempPlantState.leaves || 0;
+            document.getElementById('input-flowers').value = tempPlantState.flowers || 0;
+            document.getElementById('input-fruits').value = tempPlantState.fruits || 0;
+            document.getElementById('input-note').value = tempPlantState.note || '';
+
+            updateModalFlagButtons();
+            renderPestDiseaseCheckboxes();
+            renderPlantPhotoTimeline();
+            clearPhotoPreview();
+
+            switchModalTab('survey');
+            document.getElementById('plant-modal').classList.remove('hidden');
+        }
+
+        function closePlantModal() {
+            document.getElementById('plant-modal').classList.add('hidden');
+            currentEditingPlantId = null;
+            tempPlantState = null;
+        }
+
+        function switchModalTab(tab) {
+            const surveyContent = document.getElementById('modal-content-survey');
+            const photoContent = document.getElementById('modal-content-photo');
+            const surveyFooter = document.getElementById('modal-footer-survey');
+            const btnSurvey = document.getElementById('modal-tab-btn-survey');
+            const btnPhoto = document.getElementById('modal-tab-btn-photo');
+
+            if (tab === 'survey') {
+                surveyContent.classList.remove('hidden');
+                photoContent.classList.add('hidden');
+                surveyFooter.classList.remove('hidden');
+                btnSurvey.className = 'py-2.5 text-sm font-bold border-b-2 border-emerald-600 text-emerald-700 transition-all';
+                btnPhoto.className = 'py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition-all';
+            } else {
+                surveyContent.classList.add('hidden');
+                photoContent.classList.remove('hidden');
+                surveyFooter.classList.add('hidden');
+                btnPhoto.className = 'py-2.5 text-sm font-bold border-b-2 border-emerald-600 text-emerald-700 transition-all';
+                btnSurvey.className = 'py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition-all';
+            }
+        }
+
+        function togglePlantFlag(flagKey) {
+            if (!tempPlantState) return;
+            tempPlantState[flagKey] = !tempPlantState[flagKey];
+            updateModalFlagButtons();
+        }
+
+        function updateModalFlagButtons() {
+            const configs = [
+                { id: 'toggle-flower', key: 'hasFlower', activeClass: 'bg-pink-100 border-pink-400 text-pink-700' },
+                { id: 'toggle-pest', key: 'hasPest', activeClass: 'bg-amber-100 border-amber-400 text-amber-800' },
+                { id: 'toggle-disease', key: 'hasDisease', activeClass: 'bg-purple-100 border-purple-400 text-purple-800' },
+                { id: 'toggle-dead', key: 'isDead', activeClass: 'bg-rose-100 border-rose-400 text-rose-800' }
+            ];
+
+            configs.forEach(cfg => {
+                const btn = document.getElementById(cfg.id);
+                if (tempPlantState[cfg.key]) {
+                    btn.className = `py-2.5 px-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${cfg.activeClass}`;
+                } else {
+                    btn.className = 'py-2.5 px-2 rounded-xl border border-slate-200 bg-white text-slate-500 text-xs font-bold flex items-center justify-center gap-1.5 transition-all';
+                }
+            });
+        }
+
+        function renderPestDiseaseCheckboxes() {
+            const container = document.getElementById('pest-disease-checkboxes');
+            const selected = tempPlantState.pestsDiseases || [];
+
+            container.innerHTML = PEST_DISEASE_OPTIONS.map(name => {
+                const isChecked = selected.includes(name);
+                return `
+                    <label class="cursor-pointer flex items-center gap-1.5 p-2 rounded-xl border text-xs font-medium transition-all ${isChecked ? 'bg-amber-50 border-amber-400 text-amber-900 font-bold' : 'bg-white border-slate-200 text-slate-600'}">
+                        <input type="checkbox" value="${name}" ${isChecked ? 'checked' : ''} onchange="togglePestDiseaseOption('${name}')" class="accent-emerald-600 rounded">
+                        <span>${name}</span>
+                    </label>
+                `;
+            }).join('');
+        }
+
+        function togglePestDiseaseOption(name) {
+            if (!tempPlantState.pestsDiseases) tempPlantState.pestsDiseases = [];
+            const idx = tempPlantState.pestsDiseases.indexOf(name);
+            if (idx > -1) {
+                tempPlantState.pestsDiseases.splice(idx, 1);
+            } else {
+                tempPlantState.pestsDiseases.push(name);
+            }
+            renderPestDiseaseCheckboxes();
+        }
+
+        function savePlantChanges() {
+            if (!currentEditingPlantId || !tempPlantState) return;
+
+            tempPlantState.height = parseFloat(document.getElementById('input-height').value) || 0;
+            tempPlantState.leaves = parseInt(document.getElementById('input-leaves').value) || 0;
+            tempPlantState.flowers = parseInt(document.getElementById('input-flowers').value) || 0;
+            tempPlantState.fruits = parseInt(document.getElementById('input-fruits').value) || 0;
+            tempPlantState.note = document.getElementById('input-note').value.trim();
+
+            if (tempPlantState.flowers > 0) {
+                tempPlantState.hasFlower = true;
+            }
+
+            const idx = plantsData.findIndex(p => p.id === currentEditingPlantId);
+            if (idx > -1) {
+                plantsData[idx] = tempPlantState;
+                saveToStorage(STORAGE_KEYS.PLANTS, plantsData);
+            }
+
+            updateDashboardStats();
+            renderPlantGrid();
+            closePlantModal();
+            showToast(`已更新 ${tempPlantState.code} 調查資料`);
+        }
+
+        // ==================== 6. 每日照片壓縮與時間軸 ====================
+        function handlePhotoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const MAX_WIDTH = 640;
+                    const scale = Math.min(1, MAX_WIDTH / img.width);
+                    canvas.width = img.width * scale;
+                    canvas.height = img.height * scale;
+
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    tempUploadedBase64 = canvas.toDataURL('image/jpeg', 0.72);
+
+                    document.getElementById('photo-preview-img').src = tempUploadedBase64;
+                    document.getElementById('photo-preview-wrapper').classList.remove('hidden');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearPhotoPreview() {
+            tempUploadedBase64 = '';
+            document.getElementById('photo-file').value = '';
+            document.getElementById('photo-preview-wrapper').classList.add('hidden');
+            document.getElementById('photo-preview-img').src = '';
+        }
+
+        function addPlantPhotoRecord() {
+            if (!tempPlantState) return;
+            if (!tempUploadedBase64) {
+                showToast('請先選擇要上傳的照片', true);
+                return;
+            }
+
+            const date = document.getElementById('photo-date').value || new Date().toISOString().split('T')[0];
+            const caption = document.getElementById('photo-caption').value.trim() || '日常生長紀錄';
+
+            if (!tempPlantState.photos) tempPlantState.photos = [];
+            tempPlantState.photos.unshift({
+                id: Date.now(),
+                date,
+                caption,
+                dataUrl: tempUploadedBase64
+            });
+
+            const idx = plantsData.findIndex(p => p.id === currentEditingPlantId);
+            if (idx > -1) {
+                plantsData[idx] = tempPlantState;
+                saveToStorage(STORAGE_KEYS.PLANTS, plantsData);
+            }
+
+            document.getElementById('photo-caption').value = '';
+            clearPhotoPreview();
+            renderPlantPhotoTimeline();
+            renderPlantGrid();
+            showToast('已新增生長影像紀錄');
+        }
+
+        function deletePlantPhoto(photoId) {
+            if (!tempPlantState || !tempPlantState.photos) return;
+            tempPlantState.photos = tempPlantState.photos.filter(ph => ph.id !== photoId);
+
+            const idx = plantsData.findIndex(p => p.id === currentEditingPlantId);
+            if (idx > -1) {
+                plantsData[idx] = tempPlantState;
+                saveToStorage(STORAGE_KEYS.PLANTS, plantsData);
+            }
+            renderPlantPhotoTimeline();
+            renderPlantGrid();
+            showToast('已刪除該張照片');
+        }
+
+        function renderPlantPhotoTimeline() {
+            const container = document.getElementById('plant-photo-timeline');
+            const photos = (tempPlantState && tempPlantState.photos) || [];
+
+            if (photos.length === 0) {
+                container.innerHTML = `<div class="text-center py-6 text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">尚無照片紀錄，請從上方新增</div>`;
+                return;
+            }
+
+            container.innerHTML = photos.map(ph => `
+                <div class="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-2xs">
+                    ${ph.dataUrl ? `<img src="${ph.dataUrl}" alt="${ph.caption}" class="w-full h-44 object-cover">` : `<div class="h-20 bg-slate-100 flex items-center justify-center text-xs text-slate-400">雲端同步紀錄（無縮圖）</div>`}
+                    <div class="p-3 flex items-center justify-between gap-2">
+                        <div>
+                            <div class="text-[11px] font-bold text-emerald-700">${ph.date}</div>
+                            <div class="text-xs text-slate-700 mt-0.5">${ph.caption}</div>
+                        </div>
+                        <button onclick="deletePlantPhoto(${ph.id})" class="text-slate-400 hover:text-rose-500 p-1.5">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==================== 7. 分頁 2：配方計算機與施肥紀錄 ====================
+        // 取得指定資材最近一次儲存的稀釋倍數
+        function getLastUsedRatio(materialName, defaultRatio) {
+            for (const record of mixHistory) {
+                if (record.items && Array.isArray(record.items)) {
+                    const found = record.items.find(i => i.name === materialName);
+                    if (found && found.ratio) {
+                        return { ratio: parseFloat(found.ratio), isFromHistory: true, lastDate: record.date };
+                    }
+                }
+            }
+            return { ratio: defaultRatio, isFromHistory: false, lastDate: null };
+        }
+
+        function renderMaterialLibrary() {
+            const container = document.getElementById('material-list');
+            container.innerHTML = DEFAULT_MATERIALS.map(mat => {
+                const lastInfo = getLastUsedRatio(mat.name, mat.ratio);
+                const badgeText = lastInfo.isFromHistory
+                    ? `<span class="text-[11px] text-emerald-700 font-bold">上次 ${lastInfo.ratio}倍</span>`
+                    : `<span class="text-[11px] text-slate-500 font-medium">建議 ${mat.ratio}倍</span>`;
+
+                return `
+                    <button type="button" onclick="addMaterialToMix('${mat.id}')"
+                        class="text-left p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-emerald-50 hover:border-emerald-300 active:scale-95 transition-all flex flex-col justify-between">
+                        <div class="flex items-center justify-between gap-1 mb-1">
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">${mat.type}</span>
+                            ${badgeText}
+                        </div>
+                        <div class="font-bold text-xs text-slate-800 leading-snug">${mat.name}</div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function addMaterialToMix(matId) {
+            const mat = DEFAULT_MATERIALS.find(m => m.id === matId);
+            if (!mat) return;
+
+            // 若已在清單中則提示
+            if (currentMixItems.some(item => item.id === matId)) {
+                showToast('此資材已在配藥清單中');
+                return;
+            }
+
+            // 自動抓取該資材最近一次儲存的倍數
+            const lastInfo = getLastUsedRatio(mat.name, mat.ratio);
+
+            currentMixItems.push({
+                id: mat.id,
+                name: mat.name,
+                ratio: lastInfo.ratio,
+                unit: mat.unit,
+                isFromHistory: lastInfo.isFromHistory,
+                lastDate: lastInfo.lastDate
+            });
+            recalculateMix();
+            if (lastInfo.isFromHistory) {
+                showToast(`已自動帶入 ${mat.name} 上次倍數 (${lastInfo.ratio}倍)`);
+            }
+        }
+
+        function updateItemRatio(matId, newRatio) {
+            const item = currentMixItems.find(i => i.id === matId);
+            if (item) {
+                item.ratio = parseFloat(newRatio) || 1;
+                recalculateMix();
+            }
+        }
+
+        function removeMixItem(matId) {
+            currentMixItems = currentMixItems.filter(i => i.id !== matId);
+            recalculateMix();
+        }
+
+        function clearMixList() {
+            currentMixItems = [];
+            recalculateMix();
+        }
+
+        function recalculateMix() {
+            const container = document.getElementById('mix-items-container');
+            const waterLiters = parseFloat(document.getElementById('mix-water-volume').value) || 0;
+
+            if (currentMixItems.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-6 text-sm text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                        請從上方點擊資材加入配藥清單
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = currentMixItems.map(item => {
+                // 公式：水量(L) * 1000 / 倍數
+                const amount = item.ratio > 0 ? ((waterLiters * 1000) / item.ratio).toFixed(1) : 0;
+                const ratioLabel = item.isFromHistory ? '上次倍數：' : '本次倍數：';
+                return `
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                        <div class="flex-1 min-w-0">
+                            <div class="font-bold text-sm text-slate-800 truncate">${item.name}</div>
+                            <div class="flex items-center gap-1.5 mt-1.5">
+                                <span class="text-xs ${item.isFromHistory ? 'text-emerald-700 font-bold' : 'text-slate-500'}">${ratioLabel}</span>
+                                <input type="number" value="${item.ratio}" min="1" step="50"
+                                    onchange="updateItemRatio('${item.id}', this.value)"
+                                    class="w-20 bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-800 text-center">
+                                <span class="text-xs text-slate-500">倍</span>
+                            </div>
+                        </div>
+                        <div class="text-right flex items-center gap-3">
+                            <div class="bg-emerald-100/80 px-3 py-1.5 rounded-xl border border-emerald-200">
+                                <div class="text-[10px] text-emerald-700 font-medium">需秤取用量</div>
+                                <div class="text-base font-extrabold text-emerald-800">${amount} <span class="text-xs font-bold">${item.unit}</span></div>
+                            </div>
+                            <button onclick="removeMixItem('${item.id}')" class="text-slate-400 hover:text-rose-500 p-1">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function saveMixRecord() {
+            if (currentMixItems.length === 0) {
+                showToast('請先加入至少一項資材再儲存', true);
+                return;
+            }
+            const waterLiters = parseFloat(document.getElementById('mix-water-volume').value) || 0;
+            const note = document.getElementById('mix-note').value.trim();
+            const dateStr = new Date().toISOString().split('T')[0];
+
+            const details = currentMixItems.map(item => {
+                const amount = ((waterLiters * 1000) / item.ratio).toFixed(1);
+                return {
+                    name: item.name,
+                    ratio: item.ratio,
+                    amount: amount,
+                    unit: item.unit
+                };
+            });
+
+            const record = {
+                id: Date.now(),
+                date: dateStr,
+                water: waterLiters,
+                items: details,
+                note: note || '無備註'
+            };
+
+            mixHistory.unshift(record);
+            saveToStorage(STORAGE_KEYS.MIX_HISTORY, mixHistory);
+
+            document.getElementById('mix-note').value = '';
+            clearMixList();
+            renderMaterialLibrary(); // 更新資材庫卡片上的「上次倍數」顯示
+            renderMixHistory();
+            showToast('已儲存至施肥配藥紀錄表');
+        }
+
+        function deleteMixRecord(id) {
+            mixHistory = mixHistory.filter(m => m.id !== id);
+            saveToStorage(STORAGE_KEYS.MIX_HISTORY, mixHistory);
+            renderMaterialLibrary();
+            renderMixHistory();
+            showToast('已刪除該筆配藥紀錄');
+        }
+
+        function renderMixHistory() {
+            const container = document.getElementById('mix-history-list');
+            if (mixHistory.length === 0) {
+                container.innerHTML = `<div class="text-center py-5 text-xs text-slate-400">尚無歷史施肥紀錄</div>`;
+                return;
+            }
+
+            container.innerHTML = mixHistory.map(rec => `
+                <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold bg-emerald-600 text-white px-2 py-0.5 rounded">${rec.date}</span>
+                            <span class="text-xs font-bold text-slate-700">總水量 ${rec.water} L</span>
+                        </div>
+                        <button onclick="deleteMixRecord(${rec.id})" class="text-slate-400 hover:text-rose-500 text-xs p-1">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 pt-1">
+                        ${(rec.items || []).map(i => `
+                            <span class="text-[11px] bg-white border border-slate-200 px-2 py-0.5 rounded-lg text-slate-700">
+                                ${i.name} (${i.ratio}倍 → <b>${i.amount}${i.unit}</b>)
+                            </span>
+                        `).join('')}
+                    </div>
+                    <div class="text-[11px] text-slate-500">備註：${rec.note}</div>
+                </div>
+            `).join('');
+        }
+
+        // ==================== 8. 分頁 3：乾濕球換算與溫濕度紀錄 ====================
+        function calculatePsychrometric() {
+            const dry = parseFloat(document.getElementById('clim-dry').value);
+            const wet = parseFloat(document.getElementById('clim-wet').value);
+            const diffEl = document.getElementById('clim-diff');
+            const rhEl = document.getElementById('clim-rh');
+            const badgeEl = document.getElementById('clim-status-badge');
+
+            if (isNaN(dry) || isNaN(wet)) {
+                diffEl.textContent = '--';
+                rhEl.textContent = '--';
+                return;
+            }
+
+            const diff = Math.max(0, dry - wet);
+            diffEl.textContent = diff.toFixed(1);
+
+            // 標準氣象學乾濕球相對濕度公式 (大氣壓 1013.25 hPa, 乾濕球常數 A = 0.000662)
+            const esDry = 6.112 * Math.exp((17.67 * dry) / (dry + 243.5));
+            const esWet = 6.112 * Math.exp((17.67 * wet) / (wet + 243.5));
+            const actualVaporPressure = esWet - 0.000662 * 1013.25 * (dry - wet);
+            let rh = Math.round((actualVaporPressure / esDry) * 100);
+            rh = Math.max(5, Math.min(100, rh));
+            rhEl.textContent = rh;
+
+            if (rh > 85) {
+                badgeEl.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-purple-100 text-purple-800 border border-purple-200 text-right';
+                badgeEl.innerHTML = '濕度過高<br><span class="font-normal text-[11px]">留意灰黴病與通風</span>';
+            } else if (rh < 50) {
+                badgeEl.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200 text-right';
+                badgeEl.innerHTML = '空氣乾燥<br><span class="font-normal text-[11px]">留意二點葉蟎發生</span>';
+            } else {
+                badgeEl.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 text-right';
+                badgeEl.innerHTML = '濕度適中<br><span class="font-normal text-[11px]">適合草莓生長</span>';
+            }
+        }
+
+        // 抓取中央氣象署 (CWA) 自動氣象站即時氣溫與雨量 (預設 O-A0001-001 自動氣象站資料)
+        async function fetchCWAWeather() {
+            const apiKey = (appSettings.cwaKey || '').trim();
+            const stationId = (appSettings.cwaStation || 'C2R970').trim().toUpperCase();
+
+            if (!apiKey) {
+                showToast('請先至「日誌匯出」分頁設定 CWA API 授權碼', true);
+                return;
+            }
+
+            const btn = document.getElementById('btn-fetch-cwa');
+            const infoEl = document.getElementById('cwa-weather-info');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> 讀取中...`;
+
+            try {
+                // 同時嘗試自動氣象站 (O-A0001-001) 與局屬氣象站 (O-A0003-001)
+                const endpoints = [
+                    `https://opendata.cwa.gov.tw/api/v1/rest/datastore/O-A0001-001?Authorization=${encodeURIComponent(apiKey)}&StationId=${encodeURIComponent(stationId)}`,
+                    `https://opendata.cwa.gov.tw/api/v1/rest/datastore/O-A0003-001?Authorization=${encodeURIComponent(apiKey)}&StationId=${encodeURIComponent(stationId)}`
+                ];
+
+                let stationData = null;
+                for (const url of endpoints) {
+                    const res = await fetch(url);
+                    if (!res.ok) continue;
+                    const json = await res.json();
+                    const stations = json?.records?.Station;
+                    if (Array.isArray(stations) && stations.length > 0) {
+                        stationData = stations[0];
+                        break;
+                    }
+                }
+
+                if (!stationData) {
+                    throw new Error(`找不到測站 ${stationId} 資料，請確認代碼與授權碼`);
+                }
+
+                const stationName = stationData.StationName || stationId;
+                const airTemp = parseFloat(stationData.WeatherElement?.AirTemperature);
+                const precipitation = parseFloat(stationData.WeatherElement?.Now?.Precipitation);
+                const obsTime = stationData.ObsTime?.DateTime || '';
+
+                if (!isNaN(airTemp) && airTemp > -50) {
+                    document.getElementById('clim-ext').value = airTemp.toFixed(1);
+                }
+                latestRainfall = (!isNaN(precipitation) && precipitation >= 0) ? precipitation : 0;
+
+                const timeLabel = obsTime ? obsTime.slice(11, 16) : '剛剛';
+                infoEl.innerHTML = `<span class="font-bold text-blue-800">${stationName} (${timeLabel})</span>：氣溫 <b>${isNaN(airTemp) ? '--' : airTemp}°C</b> / 累積雨量 <b>${latestRainfall} mm</b>`;
+                showToast(`已成功抓取 ${stationName} 氣象資料`);
+            } catch (err) {
+                console.error('CWA API 錯誤:', err);
+                infoEl.innerHTML = `<span class="text-rose-600 font-medium">抓取失敗：${err.message}</span>`;
+                showToast('氣象資料抓取失敗', true);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-cloud-arrow-down"></i> 抓取氣溫雨量`;
+            }
+        }
+
+        function saveClimateRecord() {
+            const date = document.getElementById('clim-date').value || new Date().toISOString().split('T')[0];
+            const time = document.getElementById('clim-time').value || '12:00';
+            const maxTemp = parseFloat(document.getElementById('clim-max').value);
+            const minTemp = parseFloat(document.getElementById('clim-min').value);
+            const extTemp = parseFloat(document.getElementById('clim-ext').value);
+            const dryTemp = parseFloat(document.getElementById('clim-dry').value);
+            const wetTemp = parseFloat(document.getElementById('clim-wet').value);
+            const rh = parseInt(document.getElementById('clim-rh').textContent, 10);
+
+            if (isNaN(dryTemp) || isNaN(wetTemp)) {
+                showToast('請輸入有效的乾球與濕球溫度', true);
+                return;
+            }
+
+            const record = {
+                id: Date.now(),
+                date,
+                time,
+                maxTemp: isNaN(maxTemp) ? '--' : maxTemp,
+                minTemp: isNaN(minTemp) ? '--' : minTemp,
+                dryTemp,
+                wetTemp,
+                rh: isNaN(rh) ? 0 : rh,
+                extTemp: isNaN(extTemp) ? '--' : extTemp,
+                rainfall: latestRainfall !== null ? latestRainfall : '--'
+            };
+
+            climateHistory.unshift(record);
+            saveToStorage(STORAGE_KEYS.CLIMATE, climateHistory);
+            renderClimateTable();
+            showToast('已儲存溫濕度紀錄');
+        }
+
+        function deleteClimateRecord(id) {
+            climateHistory = climateHistory.filter(c => c.id !== id);
+            saveToStorage(STORAGE_KEYS.CLIMATE, climateHistory);
+            renderClimateTable();
+            showToast('已刪除該筆溫濕度紀錄');
+        }
+
+        function renderClimateTable() {
+            const tbody = document.getElementById('climate-table-body');
+            if (!tbody) return;
+
+            if (climateHistory.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">尚無溫濕度歷史紀錄</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = climateHistory.map(rec => `
+                <tr class="hover:bg-slate-50/80">
+                    <td class="py-2.5 px-2 font-medium text-slate-800 whitespace-nowrap">
+                        <div>${rec.date}</div>
+                        <div class="text-[11px] text-slate-400">${rec.time}</div>
+                    </td>
+                    <td class="py-2.5 px-2 whitespace-nowrap">
+                        <span class="text-rose-600 font-bold">${rec.maxTemp}°</span> /
+                        <span class="text-blue-600 font-bold">${rec.minTemp}°</span>
+                    </td>
+                    <td class="py-2.5 px-2 whitespace-nowrap">
+                        <div>${rec.dryTemp}° / ${rec.wetTemp}°</div>
+                        <span class="inline-block mt-0.5 px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 font-bold text-[11px]">${rec.rh}% RH</span>
+                    </td>
+                    <td class="py-2.5 px-2 whitespace-nowrap text-slate-600">
+                        <div>${rec.extTemp !== '--' ? rec.extTemp + '°C' : '--'}</div>
+                        <div class="text-[11px] text-blue-600">${rec.rainfall !== undefined && rec.rainfall !== '--' ? rec.rainfall + ' mm' : ''}</div>
+                    </td>
+                    <td class="py-2.5 px-2 text-center">
+                        <button onclick="deleteClimateRecord(${rec.id})" class="text-slate-400 hover:text-rose-500 p-1">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // 儲存 Google Apps Script 與中央氣象署設定
+        function saveCloudSettings() {
+            const gasUrl = document.getElementById('setting-gas-url').value.trim();
+            const cwaKey = document.getElementById('setting-cwa-key').value.trim();
+            const cwaStation = document.getElementById('setting-cwa-station').value.trim().toUpperCase() || 'C2R970';
+
+            appSettings = { gasUrl, cwaKey, cwaStation };
+            saveToStorage(STORAGE_KEYS.SETTINGS, appSettings);
+            document.getElementById('cwa-station-label').textContent = `測站: ${cwaStation}`;
+            showToast('已儲存 API 與雲端連線設定');
+        }
+
+        // 上傳本機所有資料至 Google Apps Script (排除過大的 Base64 照片以免超過 GAS 單次傳輸上限)
+        async function syncToGoogleSheets() {
+            if (!appSettings.gasUrl) {
+                showToast('請先填入 Google Apps Script 網址', true);
+                return;
+            }
+
+            const btn = document.getElementById('btn-cloud-push');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> 上傳中...`;
+
+            try {
+                // 清理照片 Base64 欄位以確保試算表儲存順暢與高速傳輸
+                const lightweightPlants = plantsData.map(p => ({
+                    ...p,
+                    photos: (p.photos || []).map(ph => ({ id: ph.id, date: ph.date, caption: ph.caption }))
+                }));
+
+                const payload = {
+                    action: 'syncAll',
+                    plants: lightweightPlants,
+                    mixHistory: mixHistory,
+                    climateHistory: climateHistory
+                };
+
+                const response = await fetch(appSettings.gasUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                if (result.status === 'success') {
+                    showToast('已成功將全區資料同步至 Google 試算表！');
+                } else {
+                    throw new Error(result.message || '雲端寫入異常');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast(`雲端上傳失敗：${err.message}`, true);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i> 上傳同步至雲端`;
+            }
+        }
+
+        // 從 Google Apps Script 下載最新資料並更新本機
+        async function syncFromGoogleSheets() {
+            if (!appSettings.gasUrl) {
+                showToast('請先填入 Google Apps Script 網址', true);
+                return;
+            }
+
+            const btn = document.getElementById('btn-cloud-pull');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> 下載中...`;
+
+            try {
+                const response = await fetch(`${appSettings.gasUrl}?action=getAll`);
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    if (Array.isArray(result.plants) && result.plants.length > 0) {
+                        // 保留本機已拍攝的照片陣列，合併雲端最新調查狀態
+                        plantsData = result.plants.map(cloudPlant => {
+                            const localPlant = plantsData.find(lp => lp.id === cloudPlant.id);
+                            return {
+                                ...cloudPlant,
+                                photos: localPlant ? localPlant.photos : []
+                            };
+                        });
+                        saveToStorage(STORAGE_KEYS.PLANTS, plantsData);
+                    }
+                    if (Array.isArray(result.mixHistory)) {
+                        mixHistory = result.mixHistory;
+                        saveToStorage(STORAGE_KEYS.MIX_HISTORY, mixHistory);
+                    }
+                    if (Array.isArray(result.climateHistory)) {
+                        climateHistory = result.climateHistory;
+                        saveToStorage(STORAGE_KEYS.CLIMATE, climateHistory);
+                    }
+
+                    updateDashboardStats();
+                    renderPlantGrid();
+                    renderMaterialLibrary();
+                    renderMixHistory();
+                    renderClimateTable();
+                    showToast('已從 Google 試算表載入最新資料！');
+                } else {
+                    throw new Error(result.message || '讀取雲端資料失敗');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast(`雲端下載失敗：${err.message}`, true);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-cloud-arrow-down"></i> 從雲端下載還原`;
+            }
+        }
+
+        // ==================== 9. 分頁 4：CSV 匯出 (含 UTF-8 BOM) ====================
+        function downloadCSV(filename, rows) {
+            // 加入 \uFEFF UTF-8 BOM 確保 Excel 開啟中文不亂碼
+            const csvContent = '\uFEFF' + rows.map(e =>
+                e.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')
+            ).join('\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', filename);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast(`已匯出 ${filename}`);
+        }
+
+        function exportPlantsCSV() {
+            const headers = ['區域', '組別', '植株編號', '有花', '蟲咬', '病害', '死亡缺株', '株高(cm)', '葉片數', '開花數', '結果數', '病蟲害紀錄', '觀察備註'];
+            const rows = [headers];
+
+            plantsData.forEach(p => {
+                rows.push([
+                    p.zone === 'prod' ? '生產區' : '育苗區',
+                    p.group,
+                    p.code,
+                    p.hasFlower ? '是' : '否',
+                    p.hasPest ? '是' : '否',
+                    p.hasDisease ? '是' : '否',
+                    p.isDead ? '是' : '否',
+                    p.height,
+                    p.leaves,
+                    p.flowers,
+                    p.fruits,
+                    (p.pestsDiseases || []).join('、'),
+                    p.note
+                ]);
+            });
+
+            const today = new Date().toISOString().split('T')[0];
+            downloadCSV(`草莓植株現況調查_${today}.csv`, rows);
+        }
+
+        function exportFormulaCSV() {
+            const headers = ['配藥日期', '總水量(L)', '資材名稱', '稀釋倍數', '實際用量', '單位', '施用備註'];
+            const rows = [headers];
+
+            mixHistory.forEach(rec => {
+                rec.items.forEach(item => {
+                    rows.push([
+                        rec.date,
+                        rec.water,
+                        item.name,
+                        item.ratio,
+                        item.amount,
+                        item.unit,
+                        rec.note
+                    ]);
+                });
+            });
+
+            const today = new Date().toISOString().split('T')[0];
+            downloadCSV(`草莓施肥配藥紀錄_${today}.csv`, rows);
+        }
+
+        function exportClimateCSV() {
+            const headers = ['測量日期', '測量時間', '溫室最高溫(°C)', '溫室最低溫(°C)', '乾球溫度(°C)', '濕球溫度(°C)', '相對濕度(%RH)', '外部氣象站溫度(°C)'];
+            const rows = [headers];
+
+            climateHistory.forEach(rec => {
+                rows.push([
+                    rec.date,
+                    rec.time,
+                    rec.maxTemp,
+                    rec.minTemp,
+                    rec.dryTemp,
+                    rec.wetTemp,
+                    rec.rh,
+                    rec.extTemp
+                ]);
+            });
+
+            const today = new Date().toISOString().split('T')[0];
+            downloadCSV(`草莓溫室溫濕度日誌_${today}.csv`, rows);
+        }
+
+        // ==================== 10. 自訂提示與確認視窗工具 ====================
+        function showToast(msg, isWarning = false) {
+            const container = document.getElementById('toast-container');
+            const textEl = document.getElementById('toast-text');
+            const iconEl = container.querySelector('i');
+
+            textEl.textContent = msg;
+            iconEl.className = isWarning
+                ? 'fa-solid fa-circle-exclamation text-amber-400'
+                : 'fa-solid fa-circle-check text-emerald-400';
+
+            container.classList.remove('opacity-0', '-translate-y-2');
+            container.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(window.toastTimer);
+            window.toastTimer = setTimeout(() => {
+                container.classList.remove('opacity-100', 'translate-y-0');
+                container.classList.add('opacity-0', '-translate-y-2');
+            }, 2500);
+        }
+
+        function confirmResetSystem() {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = '重置所有系統資料';
+            document.getElementById('confirm-message').textContent = '確定要清除所有植株調查、照片、配藥與溫濕度紀錄並恢復預設值嗎？此動作無法復原。';
+            
+            const okBtn = document.getElementById('confirm-ok-btn');
+            okBtn.onclick = function() {
+                localStorage.removeItem(STORAGE_KEYS.PLANTS);
+                localStorage.removeItem(STORAGE_KEYS.MIX_HISTORY);
+                localStorage.removeItem(STORAGE_KEYS.CLIMATE);
+                closeConfirmModal();
+                initApp();
+                showToast('系統資料已重置為預設值');
+            };
+            modal.classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+        }
+
+        // 啟動應用程式
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
